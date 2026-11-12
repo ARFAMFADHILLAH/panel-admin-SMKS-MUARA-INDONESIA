@@ -1,1 +1,8 @@
 node_modules
+.env.local
+opencode.json
+supabase_schema.sql
+seed.sql
+PROMPT_ADMIN_CRUD.md
+TRANSFORM_TO_MYSQL.md
+
