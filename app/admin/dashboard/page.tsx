@@ -33,10 +33,86 @@ import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { supabase } from '../../../lib/supabase'
 
+const showToast = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('show-toast', { detail: { message, type } }))
+  }
+}
+
 export default function DashboardPage() {
   const [activeMenu, setActiveMenu] = useState('dashboard')
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [adminName, setAdminName] = useState('Admin')
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
+  const [currentDateTime, setCurrentDateTime] = useState({ greeting: '', dayDate: '', time: '' })
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null)
   const router = useRouter()
+
+  useEffect(() => {
+    const handleShowToast = (e: any) => {
+      if (e.detail) {
+        setToast(e.detail)
+        setTimeout(() => setToast(null), 3500)
+      }
+    }
+    window.addEventListener('show-toast', handleShowToast)
+    return () => window.removeEventListener('show-toast', handleShowToast)
+  }, [])
+
+  useEffect(() => {
+    const handleAvatarUpdate = (e: any) => {
+      if (e.detail) {
+        setAvatarUrl(e.detail)
+      }
+    }
+    window.addEventListener('avatar-updated', handleAvatarUpdate)
+    return () => window.removeEventListener('avatar-updated', handleAvatarUpdate)
+  }, [])
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (data?.user) {
+        const email = data.user.email || ''
+        const namePart = email.split('@')[0]
+        const formattedName = namePart.charAt(0).toUpperCase() + namePart.slice(1)
+        setAdminName(formattedName)
+        const avatar = data.user.user_metadata?.avatar_url
+        if (avatar) setAvatarUrl(avatar)
+      }
+    })
+  }, [])
+
+  useEffect(() => {
+    const updateDateTime = () => {
+      const now = new Date()
+      const hours = now.getHours()
+      let greeting = 'Selamat Malam'
+      if (hours >= 4 && hours < 11) greeting = 'Selamat Pagi'
+      else if (hours >= 11 && hours < 15) greeting = 'Selamat Siang'
+      else if (hours >= 15 && hours < 18) greeting = 'Selamat Sore'
+
+      const options: Intl.DateTimeFormatOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }
+      const dayDate = now.toLocaleDateString('id-ID', options)
+      const time = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+
+      setCurrentDateTime({ greeting, dayDate, time })
+    }
+
+    updateDateTime()
+    const timer = setInterval(updateDateTime, 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (data?.user) {
+        const email = data.user.email || ''
+        const namePart = email.split('@')[0]
+        const formattedName = namePart.charAt(0).toUpperCase() + namePart.slice(1)
+        setAdminName(formattedName)
+      }
+    })
+  }, [])
 
   const menuItems = [
     { id: 'dashboard', label: 'Ringkasan Statistik', icon: LayoutDashboard },
@@ -53,12 +129,23 @@ export default function DashboardPage() {
 
   const handleLogout = async () => {
     await supabase.auth.signOut()
+    showToast('Berhasil keluar dari sistem', 'info')
     router.push('/admin/login')
     router.refresh()
   }
 
   return (
     <div className="flex h-screen bg-[#F8FAFC] overflow-hidden font-sans text-slate-800">
+      {/* Toast Notification */}
+      {toast && (
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-xl text-xs font-semibold text-white animate-bounce bg-slate-900 border border-slate-700">
+          {toast.type === 'success' && <CheckCircle2 className="w-5 h-5 text-amber-500" />}
+          {toast.type === 'error' && <AlertCircle className="w-5 h-5 text-rose-500" />}
+          {toast.type === 'info' && <AlertCircle className="w-5 h-5 text-sky-500" />}
+          <span>{toast.message}</span>
+        </div>
+      )}
+
       {/* Sidebar Korporat */}
       <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-white text-slate-700 transform transition-transform duration-200 ease-in-out md:relative md:translate-x-0 border-r border-slate-200 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex h-20 items-center justify-between px-6 bg-white border-b border-slate-200">
@@ -113,19 +200,31 @@ export default function DashboardPage() {
               <Menu className="w-5 h-5" />
             </button>
             <div>
-              <h1 className="text-base font-bold text-slate-900 capitalize">
-                {menuItems.find(m => m.id === activeMenu)?.label || 'Dashboard'}
+              <h1 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <span>{currentDateTime.greeting}, <span className="text-amber-600 font-extrabold">{adminName}</span>! 👋</span>
               </h1>
-              <p className="text-[11px] text-slate-500">Panel Administrasi Website Resmi SMKS Muara Indonesia Jakarta</p>
+              <p className="text-[11px] text-slate-500 font-medium mt-0.5">
+                {currentDateTime.dayDate} — <span className="font-mono text-slate-700 font-semibold">{currentDateTime.time} WIB</span>
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-3 bg-slate-50 px-3.5 py-1.5 rounded-lg border border-slate-200">
-            <div className="w-7 h-7 rounded-md bg-navy-900 text-gold-500 font-bold flex items-center justify-center text-[10px]">
-              AD
+            <div className="relative w-7 h-7 rounded-full overflow-hidden bg-navy-900 flex items-center justify-center">
+              {avatarUrl ? (
+                <Image
+                  src={avatarUrl}
+                  alt={`${adminName} avatar`}
+                  width={28}
+                  height={28}
+                  className="rounded-full object-cover"
+                />
+              ) : (
+                <span className="text-gold-500 font-bold text-[10px]">{adminName.substring(0, 2).toUpperCase()}</span>
+              )}
             </div>
             <div className="hidden sm:block text-left">
-              <span className="text-xs font-bold text-slate-800 block leading-tight">Administrator</span>
-              <span className="text-[10px] text-emerald-600 font-medium block">Aktif</span>
+              <span className="text-xs font-bold text-slate-800 block leading-tight">{adminName}</span>
+              <span className="text-[10px] text-emerald-600 font-medium block">Online</span>
             </div>
           </div>
         </header>
@@ -234,12 +333,78 @@ function AdminAccountSettings() {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
+  const [avatarFile, setAvatarFile] = useState<File | null>(null)
+  const [avatarUploading, setAvatarUploading] = useState(false)
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       if (data?.user?.email) setEmail(data.user.email)
+      const avatar = data?.user?.user_metadata?.avatar_url
+      if (avatar) setAvatarUrl(avatar)
     })
   }, [])
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    if (!file.type.startsWith('image/')) {
+      showToast('File harus berupa gambar', 'error')
+      return
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      showToast('Ukuran file maksimal 2MB', 'error')
+      return
+    }
+
+    setAvatarFile(file)
+    setAvatarUrl(URL.createObjectURL(file))
+  }
+
+  const handleSaveAvatar = async () => {
+    if (!avatarFile) return
+
+    setAvatarUploading(true)
+    try {
+      const fileExt = avatarFile.name.split('.').pop()
+      const fileName = `avatar-${Math.random().toString(36).substring(2)}-${Date.now()}.${fileExt}`
+      const filePath = `avatars/${fileName}`
+
+      const { error: uploadError } = await supabase.storage.from('school-assets').upload(filePath, avatarFile, {
+        upsert: true,
+        contentType: avatarFile.type
+      })
+
+      if (uploadError) {
+        throw uploadError
+      }
+
+      const { data } = supabase.storage.from('school-assets').getPublicUrl(filePath)
+      const publicUrl = data.publicUrl
+
+      const { error: updateError } = await supabase.auth.updateUser({
+        data: { avatar_url: publicUrl }
+      })
+
+      if (updateError) {
+        throw updateError
+      }
+
+      window.dispatchEvent(new CustomEvent('avatar-updated', { detail: publicUrl }))
+      showToast('Foto profil berhasil diperbarui', 'success')
+    } catch (err: any) {
+      showToast('Gagal mengunggah foto: ' + err.message, 'error')
+      if (avatarUrl && !avatarUrl.startsWith('blob:')) {
+        setAvatarUrl(avatarUrl)
+      } else {
+        setAvatarUrl(null)
+      }
+    } finally {
+      setAvatarUploading(false)
+      setAvatarFile(null)
+    }
+  }
 
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -262,8 +427,10 @@ function AdminAccountSettings() {
     const { error } = await supabase.auth.updateUser({ password: newPassword })
     if (error) {
       setError(error.message)
+      showToast('Gagal mengubah password: ' + error.message, 'error')
     } else {
       setMessage('Password berhasil diperbarui!')
+      showToast('Password berhasil diubah!', 'success')
       setNewPassword('')
       setConfirmPassword('')
     }
@@ -274,13 +441,51 @@ function AdminAccountSettings() {
     <div className="max-w-xl bg-white rounded-xl p-8 border border-slate-200/80 shadow-xs space-y-6">
       <div>
         <h3 className="text-base font-bold text-slate-900">Pengaturan Akun & Keamanan</h3>
-        <p className="text-xs text-slate-500 mt-0.5">Kelola informasi login dan ubah password administrator Anda.</p>
+        <p className="text-xs text-slate-500 mt-0.5">Kelola informasi login, foto profil, dan ubah password administrator Anda.</p>
       </div>
 
       {message && <div className="p-3 rounded-lg bg-emerald-50 text-xs text-emerald-800 font-medium flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-600" />{message}</div>}
       {error && <div className="p-3 rounded-lg bg-rose-50 text-xs text-rose-700 font-medium flex items-center gap-2"><AlertCircle className="w-4 h-4" />{error}</div>}
 
-      <div className="space-y-4">
+      <div className="space-y-6">
+        <div className="flex items-center gap-4 p-4 bg-slate-50 rounded-xl border border-slate-200">
+          <div className="relative w-20 h-20 rounded-full overflow-hidden bg-navy-900 flex items-center justify-center flex-shrink-0">
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt="Avatar preview"
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <span className="text-gold-500 font-bold text-2xl">{email.charAt(0).toUpperCase()}</span>
+            )}
+            <label className="absolute bottom-0 right-0 bg-amber-500 text-white p-1.5 rounded-full cursor-pointer hover:bg-amber-600 transition-colors">
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleAvatarUpload}
+                className="sr-only"
+              />
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+            </label>
+          </div>
+          <div className="flex-1">
+            <p className="text-xs font-semibold text-slate-900">Foto Profil</p>
+            <p className="text-xs text-slate-500 mt-0.5">Format: JPG/PNG, Maksimal 2MB. Klik ikon kamera untuk mengganti.</p>
+            {avatarFile && (
+              <button
+                type="button"
+                onClick={handleSaveAvatar}
+                disabled={avatarUploading}
+                className="mt-2 flex items-center gap-2 bg-amber-500 text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-amber-600 disabled:opacity-50 transition-colors"
+              >
+                {avatarUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                Simpan Foto
+              </button>
+            )}
+          </div>
+        </div>
+
         <div>
           <label className="block text-xs font-semibold text-slate-700">Email Administrator</label>
           <input
@@ -375,9 +580,13 @@ function CrudProfiles() {
     try {
       if (editing) {
         const { error } = await supabase.from('school_profiles').update(formData).eq('id', editing.id)
+        if (!error) showToast('Profil sekolah berhasil diperbarui')
+        else showToast('Gagal memperbarui: ' + error.message, 'error')
         if (error) throw error
       } else {
         const { error } = await supabase.from('school_profiles').insert(formData)
+        if (!error) showToast('Profil sekolah berhasil ditambahkan')
+        else showToast('Gagal menambahkan: ' + error.message, 'error')
         if (error) throw error
       }
       fetchData()
@@ -399,6 +608,8 @@ function CrudProfiles() {
   const handleDelete = async (id: string) => {
     if (!confirm('Hapus data ini?')) return
     const { error } = await supabase.from('school_profiles').delete().eq('id', id)
+    if (!error) showToast('Profil sekolah berhasil dihapus')
+    else showToast('Gagal menghapus: ' + error.message, 'error')
     if (error) alert(error.message)
     else fetchData()
   }
@@ -504,9 +715,13 @@ function CrudTeachers() {
     try {
       if (editing) {
         const { error } = await supabase.from('teachers_staff').update(formData).eq('id', editing.id)
+        if (!error) showToast('Data guru/staf berhasil diperbarui')
+        else showToast('Gagal memperbarui: ' + error.message, 'error')
         if (error) throw error
       } else {
         const { error } = await supabase.from('teachers_staff').insert(formData)
+        if (!error) showToast('Guru/staf berhasil ditambahkan')
+        else showToast('Gagal menambahkan: ' + error.message, 'error')
         if (error) throw error
       }
       fetchData()
@@ -528,6 +743,8 @@ function CrudTeachers() {
   const handleDelete = async (id: string) => {
     if (!confirm('Hapus data ini?')) return
     const { error } = await supabase.from('teachers_staff').delete().eq('id', id)
+    if (!error) showToast('Guru/staf berhasil dihapus')
+    else showToast('Gagal menghapus: ' + error.message, 'error')
     if (error) alert(error.message)
     else fetchData()
   }
@@ -638,9 +855,13 @@ function CrudFacilities() {
     try {
       if (editing) {
         const { error } = await supabase.from('facilities').update(formData).eq('id', editing.id)
+        if (!error) showToast('Sarana prasarana berhasil diperbarui')
+        else showToast('Gagal memperbarui: ' + error.message, 'error')
         if (error) throw error
       } else {
         const { error } = await supabase.from('facilities').insert(formData)
+        if (!error) showToast('Sarana prasarana berhasil ditambahkan')
+        else showToast('Gagal menambahkan: ' + error.message, 'error')
         if (error) throw error
       }
       fetchData()
@@ -662,6 +883,8 @@ function CrudFacilities() {
   const handleDelete = async (id: string) => {
     if (!confirm('Hapus data ini?')) return
     const { error } = await supabase.from('facilities').delete().eq('id', id)
+    if (!error) showToast('Sarana prasarana berhasil dihapus')
+    else showToast('Gagal menghapus: ' + error.message, 'error')
     if (error) alert(error.message)
     else fetchData()
   }
@@ -769,9 +992,13 @@ function CrudKesiswaan() {
 
       if (editing) {
         const { error } = await supabase.from(activeTab).update(payload).eq('id', editing.id)
+        if (!error) showToast('Data kesiswaan berhasil diperbarui')
+        else showToast('Gagal memperbarui: ' + error.message, 'error')
         if (error) throw error
       } else {
         const { error } = await supabase.from(activeTab).insert(payload)
+        if (!error) showToast('Data kesiswaan berhasil ditambahkan')
+        else showToast('Gagal menambahkan: ' + error.message, 'error')
         if (error) throw error
       }
       fetchData()
@@ -808,6 +1035,8 @@ function CrudKesiswaan() {
   const handleDelete = async (id: string) => {
     if (!confirm('Hapus data ini?')) return
     const { error } = await supabase.from(activeTab).delete().eq('id', id)
+    if (!error) showToast('Data kesiswaan berhasil dihapus')
+    else showToast('Gagal menghapus: ' + error.message, 'error')
     if (error) alert(error.message)
     else fetchData()
   }
@@ -1007,9 +1236,13 @@ function CrudPosts() {
 
       if (editing) {
         const { error } = await supabase.from('posts').update(payload).eq('id', editing.id)
+        if (!error) showToast('Berita/agenda berhasil diperbarui')
+        else showToast('Gagal memperbarui: ' + error.message, 'error')
         if (error) throw error
       } else {
         const { error } = await supabase.from('posts').insert(payload)
+        if (!error) showToast('Berita/agenda berhasil ditambahkan')
+        else showToast('Gagal menambahkan: ' + error.message, 'error')
         if (error) throw error
       }
       fetchData()
@@ -1031,6 +1264,8 @@ function CrudPosts() {
   const handleDelete = async (id: string) => {
     if (!confirm('Hapus data ini?')) return
     const { error } = await supabase.from('posts').delete().eq('id', id)
+    if (!error) showToast('Berita/agenda berhasil dihapus')
+    else showToast('Gagal menghapus: ' + error.message, 'error')
     if (error) alert(error.message)
     else fetchData()
   }
@@ -1147,9 +1382,13 @@ function CrudGalleries() {
     try {
       if (editing) {
         const { error } = await supabase.from('galleries').update(formData).eq('id', editing.id)
+        if (!error) showToast('Galeri berhasil diperbarui')
+        else showToast('Gagal memperbarui: ' + error.message, 'error')
         if (error) throw error
       } else {
         const { error } = await supabase.from('galleries').insert(formData)
+        if (!error) showToast('Galeri berhasil ditambahkan')
+        else showToast('Gagal menambahkan: ' + error.message, 'error')
         if (error) throw error
       }
       fetchData()
@@ -1171,6 +1410,8 @@ function CrudGalleries() {
   const handleDelete = async (id: string) => {
     if (!confirm('Hapus data ini?')) return
     const { error } = await supabase.from('galleries').delete().eq('id', id)
+    if (!error) showToast('Galeri berhasil dihapus')
+    else showToast('Gagal menghapus: ' + error.message, 'error')
     if (error) alert(error.message)
     else fetchData()
   }
@@ -1261,9 +1502,13 @@ function CrudDocuments() {
     try {
       if (editing) {
         const { error } = await supabase.from('documents').update(formData).eq('id', editing.id)
+        if (!error) showToast('Dokumen berhasil diperbarui')
+        else showToast('Gagal memperbarui: ' + error.message, 'error')
         if (error) throw error
       } else {
         const { error } = await supabase.from('documents').insert(formData)
+        if (!error) showToast('Dokumen berhasil ditambahkan')
+        else showToast('Gagal menambahkan: ' + error.message, 'error')
         if (error) throw error
       }
       fetchData()
@@ -1285,6 +1530,8 @@ function CrudDocuments() {
   const handleDelete = async (id: string) => {
     if (!confirm('Hapus data ini?')) return
     const { error } = await supabase.from('documents').delete().eq('id', id)
+    if (!error) showToast('Dokumen berhasil dihapus')
+    else showToast('Gagal menghapus: ' + error.message, 'error')
     if (error) alert(error.message)
     else fetchData()
   }
@@ -1601,9 +1848,13 @@ function CrudTestimonials() {
     try {
       if (editing) {
         const { error } = await supabase.from('testimonials').update(formData).eq('id', editing.id)
+        if (!error) showToast('Testimoni berhasil diperbarui')
+        else showToast('Gagal memperbarui: ' + error.message, 'error')
         if (error) throw error
       } else {
         const { error } = await supabase.from('testimonials').insert(formData)
+        if (!error) showToast('Testimoni berhasil ditambahkan')
+        else showToast('Gagal menambahkan: ' + error.message, 'error')
         if (error) throw error
       }
       fetchData()
@@ -1625,6 +1876,8 @@ function CrudTestimonials() {
   const handleDelete = async (id: string) => {
     if (!confirm('Hapus testimoni ini?')) return
     const { error } = await supabase.from('testimonials').delete().eq('id', id)
+    if (!error) showToast('Testimoni berhasil dihapus')
+    else showToast('Gagal menghapus: ' + error.message, 'error')
     if (error) alert(error.message)
     else fetchData()
   }
