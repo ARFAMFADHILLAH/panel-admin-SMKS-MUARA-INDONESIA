@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
-import { supabase } from '../../../lib/supabase'
 import { AlertCircle, CheckCircle2 } from 'lucide-react'
 
 export default function LoginPage() {
@@ -11,7 +10,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [isSignUp, setIsSignUp] = useState(false)
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null)
   const router = useRouter()
 
@@ -25,26 +23,25 @@ export default function LoginPage() {
     setLoading(true)
     setError('')
 
-    if (isSignUp) {
-      const { error } = await supabase.auth.signUp({ email, password })
-      if (error) {
-        setError(error.message)
-        showToast('Registrasi gagal: ' + error.message, 'error')
-      } else {
-        showToast('Registrasi berhasil! Silakan login.', 'success')
-        setIsSignUp(false)
-        setEmail('')
-        setPassword('')
-      }
-    } else {
-      const { error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) {
-        setError(error.message)
-        showToast('Login gagal: ' + error.message, 'error')
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      })
+      const data = await res.json()
+      
+      if (!res.ok) {
+        setError(data.error || 'Login gagal')
+        showToast(data.error || 'Login gagal', 'error')
       } else {
         showToast('Login berhasil! Selamat datang.', 'success')
         router.push('/admin/dashboard')
+        router.refresh()
       }
+    } catch {
+      setError('Terjadi kesalahan server')
+      showToast('Terjadi kesalahan server', 'error')
     }
     setLoading(false)
   }
@@ -61,7 +58,7 @@ export default function LoginPage() {
             className="mx-auto mb-4"
           />
           <h2 className="text-2xl font-bold tracking-tight text-navy-900">Admin SMKS Muara Indonesia</h2>
-          <p className="mt-2 text-sm text-slate-600">{isSignUp ? 'Daftar Akun Admin Baru' : 'Masuk untuk mengelola dashboard website'}</p>
+          <p className="mt-2 text-sm text-slate-600">Masuk untuk mengelola dashboard website</p>
         </div>
         {error && (
           <div className="rounded-lg bg-red-50 p-4 text-sm text-red-700 flex items-center gap-2">
@@ -108,16 +105,7 @@ export default function LoginPage() {
             >
               {loading ? (
                 <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
-              ) : (isSignUp ? 'Daftar Akun' : 'Masuk Dashboard')}
-            </button>
-          </div>
-          <div className="text-center">
-            <button
-              type="button"
-              onClick={() => setIsSignUp(!isSignUp)}
-              className="text-sm text-gold-600 hover:underline font-medium"
-            >
-              {isSignUp ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Buat akun baru'}
+              ) : 'Masuk Dashboard'}
             </button>
           </div>
         </form>

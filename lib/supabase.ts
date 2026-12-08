@@ -9,7 +9,7 @@ class QueryBuilder {
   }
   select(columns = '*', options?: any) {
     return {
-      count: 'exact',
+      count: 0,
       eq: (col: string, val: any) => this,
       order: (col: string, opts?: any) => this,
       single: async () => {
