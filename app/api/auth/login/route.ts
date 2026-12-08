@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Email atau password salah' }, { status: 401 })
     }
     
-    const valid = await bcrypt.compare(password, admin.password)
+    const valid = await bcrypt.compare(password, String(admin.password))
     if (!valid) {
       return NextResponse.json({ error: 'Email atau password salah' }, { status: 401 })
     }
