@@ -276,15 +276,15 @@ function DashboardOverview({ api }: { api: ReturnType<typeof useApi> }) {
           </div>
         </div>
 
-        <div className="bg-gradient-to-br from-navy-900 via-navy-800 to-amber-900 text-white rounded-xl p-6 border border-amber-700 shadow-xs flex flex-col justify-between">
+        <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-xs flex flex-col justify-between">
           <div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-400 block mb-1">Institusi</span>
-            <h4 className="text-sm font-bold mb-2">SMKS Muara Indonesia Jakarta</h4>
-            <p className="text-xs text-amber-200 leading-relaxed">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 block mb-1">Institusi</span>
+            <h4 className="text-sm font-bold text-slate-900 mb-2">SMKS Muara Indonesia Jakarta</h4>
+            <p className="text-xs text-slate-600 leading-relaxed">
               Jl. Cipinang Muara 3 Kav PLN, Jatinegara, Jakarta Timur.
             </p>
           </div>
-          <div className="pt-4 mt-4 border-t border-amber-800 text-[10px] text-amber-300">
+          <div className="pt-4 mt-4 border-t border-slate-200 text-[10px] text-slate-500">
             Admin Panel v2.0 • Standar Korporat
           </div>
         </div>
