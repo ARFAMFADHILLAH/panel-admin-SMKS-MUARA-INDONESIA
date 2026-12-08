@@ -1,10 +1,22 @@
 {
   "/_not-found/page": "app/_not-found/page.js",
-  "/admin/page": "app/admin/page.js",
+  "/admin/dashboard/page": "app/admin/dashboard/page.js",
   "/admin/login/page": "app/admin/login/page.js",
+  "/admin/page": "app/admin/page.js",
+  "/api/admin/achievements/route": "app/api/admin/achievements/route.js",
+  "/api/admin/agendas/route": "app/api/admin/agendas/route.js",
+  "/api/admin/creative-space/route": "app/api/admin/creative-space/route.js",
+  "/api/admin/documents/route": "app/api/admin/documents/route.js",
+  "/api/admin/extracurriculars/route": "app/api/admin/extracurriculars/route.js",
+  "/api/admin/facilities/route": "app/api/admin/facilities/route.js",
+  "/api/admin/galleries/route": "app/api/admin/galleries/route.js",
+  "/api/admin/posts/route": "app/api/admin/posts/route.js",
+  "/api/admin/school-profiles/route": "app/api/admin/school-profiles/route.js",
+  "/api/admin/stats/route": "app/api/admin/stats/route.js",
+  "/api/admin/testimonials/route": "app/api/admin/testimonials/route.js",
+  "/api/admin/teachers/route": "app/api/admin/teachers/route.js",
   "/api/auth/login/route": "app/api/auth/login/route.js",
   "/api/auth/logout/route": "app/api/auth/logout/route.js",
   "/api/auth/me/route": "app/api/auth/me/route.js",
-  "/page": "app/page.js",
-  "/admin/dashboard/page": "app/admin/dashboard/page.js"
+  "/page": "app/page.js"
 }

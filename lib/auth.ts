@@ -36,3 +36,25 @@ export async function getSession(request: Request) {
   if (!token) return null
   return await verifyToken(token)
 }
+
+// Update admin password in Turso
+export async function updateAdminPassword(email: string, newPassword: string) {
+  const hash = await bcrypt.hash(newPassword, 10)
+  await db.execute({
+    sql: 'UPDATE admins SET password = ? WHERE email = ?',
+    args: [hash, email]
+  })
+  return { success: true }
+}
+
+// Update admin avatar in Turso (school_profiles)
+export async function updateAdminAvatar(avatarBase64: string) {
+  const profile = await db.execute('SELECT * FROM school_profiles LIMIT 1')
+  if (profile.rows.length > 0) {
+    await db.execute({
+      sql: 'UPDATE school_profiles SET principal_photo = ?, updated_at = datetime(\'now\') WHERE id = ?',
+      args: [avatarBase64, profile.rows[0].id]
+    })
+  }
+  return { success: true }
+}
