@@ -318,9 +318,11 @@ function CrudWrapper({
     setLoading(true)
     try {
       const result = await getData()
-      setData(result)
+      // Ensure result is an array
+      setData(Array.isArray(result) ? result : [])
     } catch (error) {
       showToast('Gagal memuat data', 'error')
+      setData([])
     } finally {
       setLoading(false)
     }
