@@ -19,6 +19,9 @@ export async function PUT(request: NextRequest) {
     const data = await request.json()
     
     if (data.password) {
+      if (typeof session?.email !== 'string') {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      }
       await updateAdminPassword(session.email, data.password)
     }
     
