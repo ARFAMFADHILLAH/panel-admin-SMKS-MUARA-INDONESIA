@@ -5,4 +5,17 @@ supabase_schema.sql
 seed.sql
 PROMPT_ADMIN_CRUD.md
 TRANSFORM_TO_MYSQL.md
+*.backup
+*.backup.gz
+*.zip
+local.db
+*.tsbuildinfo
+check-turso.ts
+migrate-data.ts
+run-migrate.ts
+sync-to-turso.ts
+sync-to-turso.js
+sync-to-turso-http.js
+verify-turso.js
+parse_backup.py
 
