@@ -109,7 +109,7 @@ export const supabase = {
   from: (table: string) => new QueryBuilder(table),
   storage: {
     from: (bucket: string) => ({
-      upload: async (path: string, file: any) => ({ data: { path }, error: null }),
+      upload: async (path: string, file: any, options?: any) => ({ data: { path }, error: null }),
       getPublicUrl: (path: string) => ({ data: { publicUrl: path } })
     })
   }
