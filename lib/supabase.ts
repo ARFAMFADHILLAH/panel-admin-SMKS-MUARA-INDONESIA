@@ -2,23 +2,32 @@ import { db } from './db'
 
 export { db }
 
+type QueryResult<T> = { data: T | null; count: number; error: null }
+
 class QueryBuilder {
   table: string
   constructor(table: string) {
     this.table = table
   }
-  select(columns = '*', options?: any) {
+  select(columns = '*', options?: any): { 
+    count: number
+    eq: (col: string, val: any) => this
+    order: (col: string, opts?: any) => this
+    single: () => Promise<QueryResult<any>>
+    then: <T>(resolve: (value: QueryResult<T>) => void) => Promise<void>
+  } {
+    const self = this
     return {
       count: 0,
-      eq: (col: string, val: any) => this,
-      order: (col: string, opts?: any) => this,
-      single: async () => {
+      eq(col: string, val: any) { return self },
+      order(col: string, opts?: any) { return self },
+      async single() {
         const res = await db.execute(`SELECT * FROM ${this.table} LIMIT 1`)
-        return { data: res.rows[0] || null, error: null }
+        return { data: res.rows[0] || null, count: 0, error: null }
       },
-      then: async (resolve: any) => {
+      async then<T>(resolve: (value: QueryResult<T>) => void) {
         const res = await db.execute(`SELECT ${columns === '*' ? '*' : columns} FROM ${this.table}`)
-        resolve({ data: res.rows, count: res.rows.length, error: null })
+        resolve({ data: res.rows as T, count: res.rows.length, error: null })
       }
     }
   }
@@ -84,8 +93,6 @@ export const supabase = {
     getUser: async () => ({ data: { user: MOCK_USER }, error: null }),
     signOut: async () => ({ error: null }),
     signInWithPassword: async ({ email, password }: { email: string; password: string }) => {
-      // Simple mock auth - accept any email/password for demo
-      // In production, validate against a users table
       if (email && password) {
         return { data: { user: MOCK_USER }, error: null }
       }
